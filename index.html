@@ -74,15 +74,16 @@
   /* banner */
   .banner{position:relative;overflow:hidden;margin:0 auto 22px;max-width:960px;aspect-ratio:1920/600}
   .banner img{position:absolute;inset:0;width:100%;height:100%;display:block}
-  .banner .title{opacity:0;transform:translateY(32%);animation:titleInOut 8s ease-in-out .8s both}
+  .banner .title{opacity:0;transform:translateY(32%);animation:titleInOut 13s ease-in-out .8s infinite both}
+  /* ciclo de 13 s: entra 1,5 s · quieto 5 s · sale 1,5 s · oculto 5 s */
   @keyframes titleInOut{
     0%{opacity:0;transform:translateY(32%)}
-    18.75%{opacity:1;transform:translateY(0)}
-    81.25%{opacity:1;transform:translateY(0)}
-    100%{opacity:0;transform:translateY(32%)}
+    11.54%{opacity:1;transform:translateY(0)}
+    50%{opacity:1;transform:translateY(0)}
+    61.54%,100%{opacity:0;transform:translateY(32%)}
   }
   @media (prefers-reduced-motion:reduce){
-    @keyframes titleInOut{0%,100%{opacity:0;transform:none}18.75%,81.25%{opacity:1;transform:none}}
+    @keyframes titleInOut{0%,61.54%,100%{opacity:0;transform:none}11.54%,50%{opacity:1;transform:none}}
   }
 
   /* espacio de trabajo: archivos + línea de tiempo | panel de conversión */
@@ -347,7 +348,7 @@ es: {
   titleSub: "Track Changer", pageTitle: "Twisted Metal Track Changer",
   sub: "Cambia las pistas de música de Twisted Metal 1, 2, 3 y 4 de PlayStation.",
   noteBackup: "Recuerda hacer una copia de tus <code>.bin</code> antes de cambiarlos.",
-  noteTrack1: "El Track 01 es el juego en sí (datos). No lo reemplaces: la música va del Track 02 en adelante.",
+  noteTrack1: "El Track 01 es el juego en sí (datos). No lo reemplaces, la música va del Track 02 en adelante.",
   origTitle: "Pista del juego", songTitle: "Canción nueva",
   dropOrig: "Suelta aquí el <code>.bin</code> (Track 02, 03…)",
   dropSong: "Suelta aquí el MP3, WAV, OGG o FLAC",
@@ -401,7 +402,7 @@ en: {
   titleSub: "Track Changer", pageTitle: "Twisted Metal Track Changer",
   sub: "Replace the music tracks in Twisted Metal 1, 2, 3 and 4 on PlayStation.",
   noteBackup: "Remember to back up your <code>.bin</code> files before changing them.",
-  noteTrack1: "Track 01 is the game itself (data). Don't replace it: the music is Track 02 onwards.",
+  noteTrack1: "Track 01 is the game itself (data). Don't replace it, since the music starts at Track 02.",
   origTitle: "Game track", songTitle: "New song",
   dropOrig: "Drop the <code>.bin</code> here (Track 02, 03…)",
   dropSong: "Drop the MP3, WAV, OGG or FLAC here",
@@ -455,7 +456,7 @@ pt: {
   titleSub: "Track Changer", pageTitle: "Twisted Metal Track Changer",
   sub: "Troque as faixas de música de Twisted Metal 1, 2, 3 e 4 de PlayStation.",
   noteBackup: "Lembre-se de fazer uma cópia dos seus <code>.bin</code> antes de alterá-los.",
-  noteTrack1: "A Track 01 é o jogo em si (dados). Não a substitua: a música vai da Track 02 em diante.",
+  noteTrack1: "A Track 01 é o jogo em si (dados). Não a substitua, pois a música vai da Track 02 em diante.",
   origTitle: "Faixa do jogo", songTitle: "Música nova",
   dropOrig: "Solte aqui o <code>.bin</code> (Track 02, 03…)",
   dropSong: "Solte aqui o MP3, WAV, OGG ou FLAC",
@@ -509,7 +510,7 @@ ru: {
   titleSub: "Track Changer", pageTitle: "Twisted Metal Track Changer",
   sub: "Замена музыкальных дорожек в Twisted Metal 1, 2, 3 и 4 для PlayStation.",
   noteBackup: "Не забудьте сделать резервную копию своих файлов <code>.bin</code>, прежде чем их изменять.",
-  noteTrack1: "Track 01 — это сама игра (данные). Не заменяйте его: музыка начинается с Track 02.",
+  noteTrack1: "Track 01 — это сама игра (данные). Не заменяйте его, так как музыка начинается с Track 02.",
   origTitle: "Дорожка из игры", songTitle: "Новая песня",
   dropOrig: "Перетащите сюда <code>.bin</code> (Track 02, 03…)",
   dropSong: "Перетащите сюда MP3, WAV, OGG или FLAC",
