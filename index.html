@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twisted Metal Track Changer</title>
+<meta name="description" content="Swap the music tracks in Twisted Metal 1, 2, 3 and 4 for PlayStation, all from your browser.">
+<meta name="theme-color" content="#07050a">
+<link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192.png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<!-- Vista previa al compartir el enlace. Las redes exigen URL absolutas:
+     cambia https://tuusuario.github.io/track-changer/ por la dirección real de GitHub Pages (3 sitios) -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:site_name" content="Twisted Metal Track Changer">
+<meta property="og:title" content="Twisted Metal Track Changer">
+<meta property="og:description" content="Swap the music tracks in Twisted Metal 1, 2, 3 and 4 for PlayStation, all from your browser.">
+<meta property="og:url" content="https://JeanAlterCXV.github.io/Track-Changer-PSX/">
+<meta property="og:image" content="https://JeanAlterCXV.github.io/Track-Changer-PSX/images/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Track Changer banner: the car and the logo">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://JeanAlterCXV.github.io/Track-Changer-PSX/images/og-image.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* paleta Valeer: negro, morado y brillo neón */
+    --page:#07050a;
+    --page-glow:#1a0f26;
+    --surface:#14101a;
+    --rule:#2b203a;
+    --ink:#e6def0;
+    --ink-2:#9689a3;
+    --strong:#ffffff;
+    --panel:#0e0b13;
+    --accent:#be7aff;
+    --accent-dk:#531b87;
+    --glow:rgba(190,122,255,.45);
+    --ok:#5df0c1; --warn:#ffc46b; --err:#ff6b8a;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--page);min-height:100%}
+  body{background:radial-gradient(ellipse 90% 60% at 50% 0%,var(--page-glow),transparent 70%) no-repeat}
+  body{margin:0;color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif}
+  main{position:relative;max-width:1180px;margin:0 auto;padding:16px 28px 64px}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,p{margin:0}
+
+  header{text-align:center;margin-top:-4px}
+  h1{color:var(--strong);text-shadow:0 0 18px var(--glow);font-weight:900;font-size:clamp(34px,6vw,52px);line-height:1;letter-spacing:-.03em}
+  h1 .tsub{display:block;font-weight:500;font-size:.5em;letter-spacing:-.01em;margin-top:6px;color:var(--accent);text-shadow:none}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .sub{color:var(--ink-2);margin-top:12px}
+  .langs{position:absolute;z-index:2;display:flex;gap:2px;
+    /* hueco vacío arriba a la izquierda del banner (el coche empieza en el 36 % del ancho) */
+    top:16px;left:max(28px,calc(50% - 480px))}
+  @media (min-width:1400px){ .langs{left:auto;right:28px} }
+  @media (max-width:700px){ .langs{top:12px;left:16px} .langs button{padding:4px 5px;font-size:13px} }
+  .langs button{background:none;border:0;padding:4px 7px;font:600 14px/1 inherit;color:var(--ink-2);cursor:pointer;border-bottom:2px solid transparent}
+  .langs button.on{color:var(--strong);border-color:var(--accent);box-shadow:0 4px 8px -4px var(--glow)}
+  .langs button:hover{color:var(--ink)}
+  .notes{margin:24px auto 34px;font-size:15px;width:fit-content;max-width:100%;padding:12px 20px;border:1px solid var(--rule);border-radius:10px;background:rgba(20,16,26,.6)}
+  .notes p{position:relative;padding-left:16px}
+  .notes p::before{content:"";position:absolute;left:0;top:.6em;width:7px;height:7px;border-radius:1px;background:var(--accent);box-shadow:0 0 6px var(--glow)}
+
+  /* banner */
+  .banner{position:relative;overflow:hidden;margin:0 auto 22px;max-width:960px;aspect-ratio:1920/600}
+  .banner img{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .banner .title{opacity:0;transform:translateY(32%);animation:titleInOut 8s ease-in-out .8s both}
+  @keyframes titleInOut{
+    0%{opacity:0;transform:translateY(32%)}
+    18.75%{opacity:1;transform:translateY(0)}
+    81.25%{opacity:1;transform:translateY(0)}
+    100%{opacity:0;transform:translateY(32%)}
+  }
+  @media (prefers-reduced-motion:reduce){
+    @keyframes titleInOut{0%,100%{opacity:0;transform:none}18.75%,81.25%{opacity:1;transform:none}}
+  }
+
+  /* espacio de trabajo: archivos + línea de tiempo | panel de conversión */
+  .work{counter-reset:step;display:grid;grid-template-columns:1fr;gap:28px}
+  .step{display:flex;align-items:center;gap:10px}
+  .step::before{counter-increment:step;content:counter(step);flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;
+    font-size:13px;font-weight:700;color:#0b0710;background:var(--accent);box-shadow:0 0 10px var(--glow)}
+  .panel{background:linear-gradient(180deg,var(--surface),rgba(0,0,0,.5));border:1px solid var(--rule);border-radius:12px;padding:20px 22px}
+  .panel>h2,.opts>h2{color:var(--strong);font-size:15px;font-weight:700;margin-bottom:16px}
+  .opts{margin-top:34px}
+  .panel .actions{margin-top:0;padding-top:0;border-top:0}
+  .again{display:none;margin-top:14px;background:none;border:0;padding:0;font:inherit;font-size:15px;font-weight:600;color:var(--accent);cursor:pointer}
+  .again:hover{text-decoration:underline}
+  @media (min-width:1000px){
+    .work{grid-template-columns:minmax(0,1fr) 320px;align-items:start}
+    .panel{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
+    .panel .actions{flex-direction:column;align-items:stretch;gap:10px;text-align:center}
+    .panel .actions .muted{font-size:13px}
+    .panel .go{width:100%;padding:13px 28px;font-size:17px}
+    .panel .dl{display:flex;justify-content:center;margin-right:0}
+  }
+  @media (max-width:999px){ .result:not(:empty) + .again, .result:not(:empty) ~ .again{display:inline-block} }
+
+  /* los dos archivos */
+  .files{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .file h2{color:var(--strong);font-size:15px;font-weight:700;margin-bottom:10px}
+  .drop{display:block;position:relative;background:linear-gradient(180deg,var(--surface),rgba(0,0,0,.5));transition:border-color .15s,box-shadow .15s;border:1px dashed #4a3a60;border-radius:10px;padding:18px 20px;min-height:92px;cursor:pointer}
+  .drop:hover,.drop.over,.drop:focus-within{border-style:solid;border-color:var(--accent);box-shadow:0 0 14px var(--glow)}
+  .drop input{position:absolute;opacity:0;width:1px;height:1px}
+  .drop .hint{color:var(--ink-2)}
+  .drop b{font-weight:600;word-break:break-word}
+  .drop .meta{display:block;color:var(--ink-2);font-size:14px;margin-top:2px}
+  .drop .meta.err{color:var(--err)}
+  .under{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;margin-top:10px;font-size:15px;min-height:26px}
+
+  /* línea de tiempo */
+  .timeline{position:relative;background:var(--panel);border:1px solid var(--rule);box-shadow:inset 0 0 30px rgba(0,0,0,.6);border-radius:12px;margin:22px 0 10px;padding:14px 16px 10px}
+  .timeline canvas{display:block;width:100%;height:190px;touch-action:pan-y}
+  .timeline canvas.grab{cursor:grab}
+  .timeline canvas.grabbing{cursor:grabbing}
+  .tlhint{color:var(--ink-2);font-size:14px;margin:0}
+  .fades{display:flex;flex-direction:column;gap:8px;font-size:15px;margin-bottom:16px}
+  .timeline .empty[hidden]{display:none}
+  .timeline.is-empty canvas{height:70px}
+  .timeline .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ink-2);font-size:15px;padding:0 20px;text-align:center}
+
+  /* opciones + convertir */
+  .convert{display:grid;grid-template-columns:1fr 1fr;gap:4px 36px}
+  .sw{display:flex;gap:12px;align-items:flex-start;margin:0 0 16px;cursor:pointer}
+  .sw input{appearance:none;-webkit-appearance:none;width:36px;height:20px;flex:none;margin:2px 0 0;border-radius:10px;background:#2f2638;position:relative;cursor:pointer;transition:background .12s,box-shadow .12s}
+  .sw input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.5);transition:left .12s}
+  .sw input:checked{background:var(--accent);box-shadow:0 0 10px var(--glow)}
+  .sw input:checked::after{left:18px}
+  .sw input:disabled{opacity:.45;cursor:not-allowed}
+  .sw.dis>span{opacity:.45}
+  .sw small{display:block;color:var(--ink-2);font-size:14px}
+  .actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:8px;padding-top:20px;border-top:1px solid var(--rule)}
+  .go{font:inherit;font-weight:700;color:#0b0710;background:var(--accent);border:0;border-radius:6px;padding:11px 28px;cursor:pointer;box-shadow:0 3px 0 var(--accent-dk),0 0 18px var(--glow);transition:box-shadow .15s}
+  .go:hover:not(:disabled){box-shadow:0 3px 0 var(--accent-dk),0 0 28px var(--glow)}
+  .go:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--accent-dk),0 0 18px var(--glow)}
+  .go:disabled{background:#2f2638;color:#6f6380;box-shadow:0 3px 0 #1c1524;cursor:not-allowed}
+  .result{margin-top:16px}
+  .result:empty{display:none}
+  .result p{margin:0 0 3px}
+  .dl{display:inline-flex;align-items:center;gap:10px;margin:14px 12px 0 0;padding:12px 22px;border-radius:8px;font-weight:700;font-size:16px;text-decoration:none;color:#0b0710;word-break:break-word;
+    background:linear-gradient(180deg,#d6a8ff,var(--accent));box-shadow:0 3px 0 var(--accent-dk),0 0 22px var(--glow),0 0 48px rgba(190,122,255,.25);
+    transition:box-shadow .15s,transform .15s;animation:dlIn .6s ease-out both,dlPulse 2.4s ease-in-out .6s 3}
+  .dl::before{content:"";flex:none;width:18px;height:18px;background:currentColor;
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12M6 10l6 6 6-6M4 20h16'/%3E%3C/svg%3E") center/contain no-repeat;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12M6 10l6 6 6-6M4 20h16'/%3E%3C/svg%3E") center/contain no-repeat}
+  .dl:hover{transform:translateY(-1px);box-shadow:0 4px 0 var(--accent-dk),0 0 30px var(--glow),0 0 64px rgba(190,122,255,.35)}
+  .dl:active{transform:translateY(2px);box-shadow:0 1px 0 var(--accent-dk),0 0 22px var(--glow)}
+  @keyframes dlIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @keyframes dlPulse{50%{box-shadow:0 3px 0 var(--accent-dk),0 0 34px rgba(190,122,255,.7),0 0 70px rgba(190,122,255,.4)}}
+  @media (prefers-reduced-motion:reduce){.dl{animation:none}}
+  audio{display:block;width:100%;margin-top:10px}
+  progress{display:none;width:100%;height:6px;margin-top:12px;accent-color:var(--accent)}
+  input[type=number],input[type=text],select{font:inherit;font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:5px;padding:3px 7px}
+  input[type=number]{width:68px}
+  input[type=checkbox]{accent-color:var(--accent)}
+  label{cursor:pointer}
+  .muted{color:var(--ink-2)}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .err{color:var(--err)}
+
+  details{border-top:1px solid var(--rule);padding:14px 0}
+  details:first-of-type{margin-top:48px}
+  details:last-of-type{border-bottom:1px solid var(--rule)}
+  summary{color:var(--strong);cursor:pointer;font-weight:600;list-style:none;display:flex;gap:10px}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"+";font-weight:700;width:12px;color:var(--accent);text-shadow:0 0 8px var(--glow)}
+  details[open] summary::before{content:"−"}
+  details .body{padding:10px 0 4px 22px}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:14px}
+  .pair h3{color:var(--strong);font-size:16px;margin:0 0 4px}
+  .pair .row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:10px 0;font-size:15px}
+  ol{margin:0;padding-left:20px}
+  ol li{margin:5px 0}
+  code{font-size:.92em;color:var(--accent);background:rgba(190,122,255,.1);border:1px solid rgba(190,122,255,.25);padding:0 4px;border-radius:3px}
+  footer{margin-top:28px;color:var(--ink-2);font-size:14px}
+  .thanks{margin-top:36px;padding:20px 22px;border:1px solid var(--rule);border-radius:10px;background:linear-gradient(180deg,var(--surface),rgba(0,0,0,.5));font-size:15px}
+  .thanks h2{color:var(--strong);font-size:16px;font-weight:700;margin-bottom:8px}
+  .thanks p{margin:0}
+  .thanks a{color:var(--accent);font-weight:600;text-decoration:none;text-shadow:0 0 10px var(--glow)}
+  .thanks a:hover{text-decoration:underline}
+
+  @media (max-width:700px){
+    main{padding:12px 16px 48px}
+    .files,.convert,.pair{grid-template-columns:1fr}
+    .timeline canvas{height:170px}
+    details .body{padding-left:0}
+  }
+  .mbar{display:none}
+  @media (max-width:999px){
+    .mbar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:10;padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+      background:rgba(7,5,10,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--rule);transition:transform .2s ease}
+    .mbar.off{transform:translateY(110%)}
+    .mbar .go{width:100%;padding:13px 28px;font-size:17px}
+    main{padding-bottom:110px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <nav class="langs" id="langs" aria-label="Idioma / Language">
+    <button data-lang="es" lang="es">ES</button><button data-lang="en" lang="en">EN</button><button data-lang="pt" lang="pt">PT</button><button data-lang="ru" lang="ru">RU</button>
+  </nav>
+  <div class="banner">
+    <img src="images/Track_Changer_Banner.png" alt="Track Changer">
+    <img class="title" src="images/Track_Changer_Title.png" alt="" aria-hidden="true">
+  </div>
+  <header>
+    <h1><span class="sr">Twisted Metal </span><span class="tsub" data-i="titleSub"></span></h1>
+    <p class="sub" data-i="sub"></p>
+  </header>
+  <div class="notes">
+    <p data-i="noteBackup"></p>
+    <p data-i="noteTrack1"></p>
+  </div>
+
+  <div class="work">
+  <div class="stage" id="stage">
+  <div class="files">
+    <section class="file">
+      <h2 class="step" data-i="origTitle"></h2>
+      <label class="drop" id="dropOrig">
+        <input type="file" id="fileOrig" accept=".bin,.raw,application/octet-stream">
+        <span id="origLabel"></span>
+      </label>
+      <div class="under">
+        <label class="sw" style="margin:0"><input type="checkbox" id="optPlay"><span data-i="optPlay"></span></label>
+      </div>
+      <div id="origPlayer"></div>
+    </section>
+    <section class="file">
+      <h2 class="step" data-i="songTitle"></h2>
+      <label class="drop" id="dropSong">
+        <input type="file" id="fileSong" accept="audio/*,.mp3,.wav,.ogg,.flac">
+        <span id="songLabel"></span>
+      </label>
+      <div class="under">
+        <label><span data-i="volume"></span> <input type="number" id="gain" value="100" min="1" max="400"> %</label>
+        <label><input type="checkbox" id="normalize"> <span data-i="normalize"></span></label>
+        <label><span data-i="startAt"></span> <input type="text" id="startAt" value="0:00" inputmode="decimal" style="width:62px"></label>
+      </div>
+    </section>
+  </div>
+
+  <div class="timeline">
+    <canvas id="tl"></canvas>
+    <div class="empty" id="tlEmpty"></div>
+  </div>
+  <p class="tlhint" id="tlHint" data-i="tlDrag" hidden></p>
+  <section class="opts">
+  <h2 class="step" data-i="settings"></h2>
+  <div class="convert">
+    <label class="sw"><input type="checkbox" id="optPregap" checked><span><span data-i="optPregap"></span><small data-i="optPregapH"></small></span></label>
+    <label class="sw"><input type="checkbox" id="optName" checked><span><span data-i="optName"></span><small data-i="optNameH"></small></span></label>
+    <label class="sw"><input type="checkbox" id="optNoTrim" checked><span><span data-i="optNoTrim"></span><small data-i="optNoTrimH"></small></span></label>
+    <label class="sw"><input type="checkbox" id="optEq"><span><span data-i="optEq"></span><small data-i="optEqH"></small></span></label>
+    <label class="sw"><input type="checkbox" id="cdBE"><span><span data-i="optBE"></span><small data-i="optBEH"></small></span></label>
+    <div class="fades">
+      <label><span data-i="fadeIn"></span> <select id="fadeIn"><option>0</option><option>1</option><option>2</option><option>3</option><option>5</option></select> s</label>
+      <label><span data-i="fadeOut"></span> <select id="fadeOut"><option>0</option><option>1</option><option>2</option><option selected>3</option><option>5</option><option>8</option><option>10</option></select> s</label>
+    </div>
+  </div>
+  </section>
+  </div>
+
+  <aside class="panel">
+  <h2 class="step" data-i="convTitle"></h2>
+  <div class="actions">
+    <button class="go" id="btnCdda" disabled data-i="btnCdda"></button>
+    <span class="muted" data-i="cddaNote"></span>
+  </div>
+  <div class="result" id="resCdda"></div>
+  <button type="button" class="again" id="again" data-i="again"></button>
+  </aside>
+  </div>
+
+  <details>
+    <summary data-i="optional"></summary>
+    <div class="body">
+      <p class="muted" data-i="optionalDesc"></p>
+      <div class="pair">
+        <div>
+          <h3>XA-ADPCM</h3>
+          <div class="row">
+            <label><span data-i="freq"></span> <select id="xaRate"><option value="37800">37800 Hz</option><option value="18900">18900 Hz</option></select></label>
+            <select id="xaStereo" aria-label="Canales"><option value="1" data-i="stereo"></option><option value="0" data-i="mono"></option></select>
+          </div>
+          <div class="row">
+            <label><span data-i="sector"></span> <select id="xaFmt"><option value="2336">2336 (.xa)</option><option value="2352">2352 (.bin)</option></select></label>
+          </div>
+          <div class="row">
+            <label><span data-i="fileNo"></span> <input type="number" id="xaFile" value="1" min="0" max="255" style="width:58px"></label>
+            <label><span data-i="chanNo"></span> <input type="number" id="xaChan" value="0" min="0" max="31" style="width:58px"></label>
+          </div>
+          <button class="go" id="btnXa" disabled data-i="btnXa"></button>
+          <progress id="pgXa" max="1" value="0"></progress>
+          <div class="result" id="resXa"></div>
+        </div>
+        <div>
+          <h3>SPU-ADPCM (.vag)</h3>
+          <div class="row">
+            <label><span data-i="freq"></span> <select id="spuRate">
+              <option>44100</option><option>32000</option><option selected>22050</option><option>16000</option><option>11025</option><option>8000</option>
+            </select></label>
+            <label><input type="checkbox" id="spuLoop"> <span data-i="loop"></span></label>
+          </div>
+          <button class="go" id="btnSpu" disabled data-i="btnSpu"></button>
+          <progress id="pgSpu" max="1" value="0"></progress>
+          <div class="result" id="resSpu"></div>
+        </div>
+      </div>
+    </div>
+  </details>
+  <details>
+    <summary data-i="help"></summary>
+    <div class="body"><ol data-i="helpList"></ol></div>
+  </details>
+
+  <footer>
+    <p data-i="footer"></p>
+    <section class="thanks">
+      <h2 data-i="thanksTitle"></h2>
+      <p data-i="thanksText"></p>
+    </section>
+  </footer>
+</main>
+
+<!-- móvil: botón Convertir siempre a mano -->
+<div class="mbar off" id="mbar">
+  <button class="go" id="btnCddaM" disabled data-i="btnCdda" tabindex="-1" aria-hidden="true"></button>
+</div>
+
+<script>
+"use strict";
+/* =================== textos =================== */
+const I18N = {
+es: {
+  titleSub: "Track Changer", pageTitle: "Twisted Metal Track Changer",
+  sub: "Cambia las pistas de música de Twisted Metal 1, 2, 3 y 4 de PlayStation.",
+  noteBackup: "Recuerda hacer una copia de tus <code>.bin</code> antes de cambiarlos.",
+  noteTrack1: "El Track 01 es el juego en sí (datos). No lo reemplaces: la música va del Track 02 en adelante.",
+  origTitle: "Pista del juego", songTitle: "Canción nueva",
+  dropOrig: "Suelta aquí el <code>.bin</code> (Track 02, 03…)",
+  dropSong: "Suelta aquí el MP3, WAV, OGG o FLAC",
+  optPlay: "Escuchar",
+  volume: "Volumen", normalize: "Normalizar",
+  tlEmpty: "Carga la pista y la canción para ver cómo encajan.",
+  tlOrig: "Original", tlSong: "Canción nueva", tlCut: "corte", tlSilence: "silencio",
+  optPregap: "2 s de silencio al principio", optPregapH: "Las pistas del juego ya los traen.",
+  optName: "Mismo nombre que el original", optNameH: "Solo tienes que pegarlo encima.",
+  optNoTrim: "No cortar la canción", optNoTrimH: "El archivo saldrá más grande que el original.",
+  optEq: "Igualar volumen con el original", optEqH: "Ignora el volumen que hayas puesto arriba.",
+  optBE: "Invertir bytes", optBEH: "Solo si en el juego se oye ruido.",
+  convTitle: "Convertir y descargar", settings: "Ajustes", again: "↑ Convertir otra canción",
+  btnCdda: "Convertir", cddaNote: "Sale en CD-DA, el formato de las pistas de audio del disco.",
+  optional: "Otros formatos (XA y VAG)",
+  optionalDesc: "Twisted Metal no los usa. Se añade 1 segundo de silencio al final.",
+  freq: "Frecuencia", stereo: "Estéreo", mono: "Mono", sector: "Sector", fileNo: "Archivo", chanNo: "Canal", loop: "En bucle",
+  btnXa: "Convertir a XA", btnSpu: "Convertir a VAG",
+  help: "Paso a paso",
+  helpList: "<li>Copia la carpeta del juego a otro sitio.</li><li>Carga los <code>.bin</code> de uno en uno y dale a Escuchar hasta encontrar la canción que quieres quitar.</li><li>Carga tu canción y dale a Convertir.</li><li>Pega el <code>.bin</code> descargado encima del original. El <code>.cue</code> se queda igual.</li><li>¿Tu copia es un único <code>.bin</code> con todas las pistas? Sepáralo primero en un archivo por pista (<i>binmerge --split</i> sirve).</li>",
+  footer: "Los archivos se procesan en tu ordenador y no se suben a ningún sitio.",
+  thanksTitle: "Agradecimientos",
+  thanksText: "Esta herramienta está pensada sobre todo para los Twisted Metal de PlayStation, y también para sus mods. Muchísimas gracias a la comunidad por mantener viva esta saga más de 20 años después de su lanzamiento, y un agradecimiento especial a la artista que coloreó y editó el banner: <a href=\"https://www.instagram.com/mapachesatanico/\" target=\"_blank\" rel=\"noopener\">@Mapachesatanico</a> en Instagram.",
+  startAt: "Empezar en",
+  tlDrag: "Arrastra la onda roja para elegir desde dónde empieza tu canción.",
+  tlFrom: "desde {d}",
+  fadeIn: "Fundido de entrada",
+  fadeOut: "Fundido al cortar",
+  truncatedNoFade: "Cortada en {d}.",
+  fromStart: "Usando la canción desde {d}.",
+  reading: "Leyendo…",
+  songErr: "No se puede leer este archivo. Prueba con otro.",
+  stereoL: "estéreo", monoL: "mono",
+  origMeta: "{d}, CD-DA", origPregap: ", empieza con 2 s de silencio",
+  origUnsure: "{d}, puede que no sea CD-DA",
+  origData: "Esto es una pista de datos, no música.",
+  origUnknown: "No parece una pista de audio.",
+  converting: "Convirtiendo…",
+  done: "Listo: {s}, {d}.",
+  truncated: "Cortada en {d} con un fundido.",
+  padded: "Rellenada con silencio hasta {d}.",
+  sizeDiff: "Ocupa {a} (el original, {b}). Si cada pista va en su propio .bin, no pasa nada.",
+  eqApplied: "Volumen ajustado ×{g}.",
+  previewComp: "Así suena después de comprimir:",
+  doneAdpcm: "Listo: {s}, {desc}, {d}.",
+  spuBig: "No cabe en la memoria de sonido de la PSX (512 KB). Baja la frecuencia o usa XA.",
+  download: "Descargar", withHeader: "con cabecera", noHeader: "sin cabecera",
+  error: "Error: "
+},
+en: {
+  titleSub: "Track Changer", pageTitle: "Twisted Metal Track Changer",
+  sub: "Replace the music tracks in Twisted Metal 1, 2, 3 and 4 on PlayStation.",
+  noteBackup: "Remember to back up your <code>.bin</code> files before changing them.",
+  noteTrack1: "Track 01 is the game itself (data). Don't replace it: the music is Track 02 onwards.",
+  origTitle: "Game track", songTitle: "New song",
+  dropOrig: "Drop the <code>.bin</code> here (Track 02, 03…)",
+  dropSong: "Drop the MP3, WAV, OGG or FLAC here",
+  optPlay: "Listen",
+  volume: "Volume", normalize: "Normalize",
+  tlEmpty: "Load the track and the song to see how they line up.",
+  tlOrig: "Original", tlSong: "New song", tlCut: "cut", tlSilence: "silence",
+  optPregap: "2 s of silence at the start", optPregapH: "The game's tracks already have it.",
+  optName: "Same name as the original", optNameH: "Just paste it over the old one.",
+  optNoTrim: "Don't cut the song", optNoTrimH: "The file will be bigger than the original.",
+  optEq: "Match the original's volume", optEqH: "Ignores the volume set above.",
+  optBE: "Swap bytes", optBEH: "Only if the game plays noise.",
+  convTitle: "Convert and download", settings: "Settings", again: "↑ Convert another song",
+  btnCdda: "Convert", cddaNote: "Outputs CD-DA, the format of the disc's audio tracks.",
+  optional: "Other formats (XA and VAG)",
+  optionalDesc: "Twisted Metal doesn't use them. 1 second of silence is added at the end.",
+  freq: "Sample rate", stereo: "Stereo", mono: "Mono", sector: "Sector", fileNo: "File", chanNo: "Channel", loop: "Loop",
+  btnXa: "Convert to XA", btnSpu: "Convert to VAG",
+  help: "Step by step",
+  helpList: "<li>Copy the game folder somewhere else.</li><li>Load the <code>.bin</code> files one by one and hit Listen until you find the song you want to swap out.</li><li>Load your song and hit Convert.</li><li>Paste the downloaded <code>.bin</code> over the original. Leave the <code>.cue</code> alone.</li><li>Is your copy a single <code>.bin</code> with every track? Split it into one file per track first (<i>binmerge --split</i> works).</li>",
+  footer: "Files are processed on your computer and aren't uploaded anywhere.",
+  thanksTitle: "Thanks",
+  thanksText: "This tool was made mainly for the PlayStation Twisted Metal games, and for their mods too. A huge thank you to the community for keeping this series alive more than 20 years after its release, and special thanks to the artist who colored and edited the banner: <a href=\"https://www.instagram.com/mapachesatanico/\" target=\"_blank\" rel=\"noopener\">@Mapachesatanico</a> on Instagram.",
+  startAt: "Start at",
+  tlDrag: "Drag the red wave to choose where your song starts.",
+  tlFrom: "from {d}",
+  fadeIn: "Fade in",
+  fadeOut: "Fade out at the cut",
+  truncatedNoFade: "Cut at {d}.",
+  fromStart: "Using the song from {d}.",
+  reading: "Reading…",
+  songErr: "Can't read this file. Try another one.",
+  stereoL: "stereo", monoL: "mono",
+  origMeta: "{d}, CD-DA", origPregap: ", starts with 2 s of silence",
+  origUnsure: "{d}, may not be CD-DA",
+  origData: "This is a data track, not music.",
+  origUnknown: "Doesn't look like an audio track.",
+  converting: "Converting…",
+  done: "Done: {s}, {d}.",
+  truncated: "Cut at {d} with a fade.",
+  padded: "Padded with silence to {d}.",
+  sizeDiff: "It's {a} (the original is {b}). Fine if each track has its own .bin.",
+  eqApplied: "Volume adjusted ×{g}.",
+  previewComp: "How it sounds after compression:",
+  doneAdpcm: "Done: {s}, {desc}, {d}.",
+  spuBig: "Too big for the PSX sound memory (512 KB). Lower the sample rate or use XA.",
+  download: "Download", withHeader: "with header", noHeader: "no header",
+  error: "Error: "
+},
+pt: {
+  titleSub: "Track Changer", pageTitle: "Twisted Metal Track Changer",
+  sub: "Troque as faixas de música de Twisted Metal 1, 2, 3 e 4 de PlayStation.",
+  noteBackup: "Lembre-se de fazer uma cópia dos seus <code>.bin</code> antes de alterá-los.",
+  noteTrack1: "A Track 01 é o jogo em si (dados). Não a substitua: a música vai da Track 02 em diante.",
+  origTitle: "Faixa do jogo", songTitle: "Música nova",
+  dropOrig: "Solte aqui o <code>.bin</code> (Track 02, 03…)",
+  dropSong: "Solte aqui o MP3, WAV, OGG ou FLAC",
+  optPlay: "Ouvir",
+  volume: "Volume", normalize: "Normalizar",
+  tlEmpty: "Carregue a faixa e a música para ver como se encaixam.",
+  tlOrig: "Original", tlSong: "Música nova", tlCut: "corte", tlSilence: "silêncio",
+  optPregap: "2 s de silêncio no início", optPregapH: "As faixas do jogo já têm isso.",
+  optName: "Mesmo nome do original", optNameH: "É só colar por cima.",
+  optNoTrim: "Não cortar a música", optNoTrimH: "O arquivo ficará maior que o original.",
+  optEq: "Igualar volume ao original", optEqH: "Ignora o volume definido acima.",
+  optBE: "Inverter bytes", optBEH: "Só se o jogo tocar ruído.",
+  convTitle: "Converter e baixar", settings: "Ajustes", again: "↑ Converter outra música",
+  btnCdda: "Converter", cddaNote: "Sai em CD-DA, o formato das faixas de áudio do disco.",
+  optional: "Outros formatos (XA e VAG)",
+  optionalDesc: "Twisted Metal não os usa. É adicionado 1 segundo de silêncio no final.",
+  freq: "Frequência", stereo: "Estéreo", mono: "Mono", sector: "Setor", fileNo: "Arquivo", chanNo: "Canal", loop: "Em loop",
+  btnXa: "Converter para XA", btnSpu: "Converter para VAG",
+  help: "Passo a passo",
+  helpList: "<li>Copie a pasta do jogo para outro lugar.</li><li>Carregue os <code>.bin</code> um por um e clique em Ouvir até achar a música que quer trocar.</li><li>Carregue a sua música e clique em Converter.</li><li>Cole o <code>.bin</code> baixado por cima do original. Não mexa no <code>.cue</code>.</li><li>Sua cópia está em um único arquivo <code>.bin</code> com todas as faixas? Separe-o antes em um arquivo para cada faixa (<i>binmerge --split</i> funciona).</li>",
+  footer: "Os arquivos são processados no seu computador e não são enviados para lugar nenhum.",
+  thanksTitle: "Agradecimentos",
+  thanksText: "Esta ferramenta foi criada principalmente para os Twisted Metal do PlayStation, e também para os seus mods. Um enorme obrigado à comunidade por manter esta série viva mais de 20 anos depois do seu lançamento, e um agradecimento especial à artista que coloriu e editou o banner: <a href=\"https://www.instagram.com/mapachesatanico/\" target=\"_blank\" rel=\"noopener\">@Mapachesatanico</a> no Instagram.",
+  startAt: "Começar em",
+  tlDrag: "Arraste a onda vermelha para escolher de onde a música começa.",
+  tlFrom: "a partir de {d}",
+  fadeIn: "Fade de entrada",
+  fadeOut: "Fade no corte",
+  truncatedNoFade: "Cortada em {d}.",
+  fromStart: "Usando a música a partir de {d}.",
+  reading: "Lendo…",
+  songErr: "Não dá para ler este arquivo. Tente outro.",
+  stereoL: "estéreo", monoL: "mono",
+  origMeta: "{d}, CD-DA", origPregap: ", começa com 2 s de silêncio",
+  origUnsure: "{d}, pode não ser CD-DA",
+  origData: "Esta é uma faixa de dados, não música.",
+  origUnknown: "Não parece uma faixa de áudio.",
+  converting: "Convertendo…",
+  done: "Pronto: {s}, {d}.",
+  truncated: "Cortada em {d} com fade.",
+  padded: "Completada com silêncio até {d}.",
+  sizeDiff: "Tem {a} (o original, {b}). Sem problema se cada faixa tiver seu próprio .bin.",
+  eqApplied: "Volume ajustado ×{g}.",
+  previewComp: "Como soa depois de comprimir:",
+  doneAdpcm: "Pronto: {s}, {desc}, {d}.",
+  spuBig: "Não cabe na memória de som do PSX (512 KB). Baixe a frequência ou use XA.",
+  download: "Baixar", withHeader: "com cabeçalho", noHeader: "sem cabeçalho",
+  error: "Erro: "
+},
+ru: {
+  titleSub: "Track Changer", pageTitle: "Twisted Metal Track Changer",
+  sub: "Замена музыкальных дорожек в Twisted Metal 1, 2, 3 и 4 для PlayStation.",
+  noteBackup: "Не забудьте сделать резервную копию своих файлов <code>.bin</code>, прежде чем их изменять.",
+  noteTrack1: "Track 01 — это сама игра (данные). Не заменяйте его: музыка начинается с Track 02.",
+  origTitle: "Дорожка из игры", songTitle: "Новая песня",
+  dropOrig: "Перетащите сюда <code>.bin</code> (Track 02, 03…)",
+  dropSong: "Перетащите сюда MP3, WAV, OGG или FLAC",
+  optPlay: "Слушать",
+  volume: "Громкость", normalize: "Нормализовать",
+  tlEmpty: "Загрузите дорожку и песню, чтобы сравнить их длину.",
+  tlOrig: "Оригинал", tlSong: "Новая песня", tlCut: "обрезка", tlSilence: "тишина",
+  optPregap: "2 с тишины в начале", optPregapH: "В дорожках игры они уже есть.",
+  optName: "То же имя, что у оригинала", optNameH: "Останется только вставить поверх.",
+  optNoTrim: "Не обрезать песню", optNoTrimH: "Файл будет больше оригинала.",
+  optEq: "Громкость как в оригинале", optEqH: "Громкость, заданная выше, не учитывается.",
+  optBE: "Поменять порядок байтов", optBEH: "Только если в игре слышен шум.",
+  convTitle: "Конвертировать и скачать", settings: "Настройки", again: "↑ Конвертировать другую песню",
+  btnCdda: "Конвертировать", cddaNote: "Результат в CD-DA — формате аудиодорожек диска.",
+  optional: "Другие форматы (XA и VAG)",
+  optionalDesc: "В Twisted Metal не используются. В конце добавляется 1 секунда тишины.",
+  freq: "Частота", stereo: "Стерео", mono: "Моно", sector: "Сектор", fileNo: "Файл", chanNo: "Канал", loop: "Зациклить",
+  btnXa: "В XA", btnSpu: "В VAG",
+  help: "По шагам",
+  helpList: "<li>Скопируйте папку с игрой в другое место.</li><li>Загружайте файлы <code>.bin</code> по одному и нажимайте «Слушать», пока не найдёте песню, которую хотите убрать.</li><li>Загрузите свою песню и нажмите «Конвертировать».</li><li>Вставьте скачанный <code>.bin</code> поверх оригинала. Файл <code>.cue</code> не меняется.</li><li>У вас один <code>.bin</code> со всеми дорожками? Сначала разделите его на файлы по дорожкам (подойдёт <i>binmerge --split</i>).</li>",
+  footer: "Файлы обрабатываются на вашем компьютере и никуда не загружаются.",
+  thanksTitle: "Благодарности",
+  thanksText: "Этот инструмент создан в первую очередь для игр Twisted Metal на PlayStation, а также для модов к ним. Огромное спасибо сообществу за то, что эта серия жива спустя более 20 лет после выхода, и отдельное спасибо художнице, которая раскрасила и отредактировала баннер: <a href=\"https://www.instagram.com/mapachesatanico/\" target=\"_blank\" rel=\"noopener\">@Mapachesatanico</a> в Instagram.",
+  startAt: "Начать с",
+  tlDrag: "Перетащите красную волну, чтобы выбрать, откуда начинается песня.",
+  tlFrom: "с {d}",
+  fadeIn: "Нарастание",
+  fadeOut: "Затухание при обрезке",
+  truncatedNoFade: "Обрезано на {d}.",
+  fromStart: "Песня используется с {d}.",
+  reading: "Чтение…",
+  songErr: "Не удаётся прочитать этот файл. Попробуйте другой.",
+  stereoL: "стерео", monoL: "моно",
+  origMeta: "{d}, CD-DA", origPregap: ", в начале 2 с тишины",
+  origUnsure: "{d}, возможно, не CD-DA",
+  origData: "Это дорожка с данными, а не музыка.",
+  origUnknown: "Не похоже на аудиодорожку.",
+  converting: "Конвертация…",
+  done: "Готово: {s}, {d}.",
+  truncated: "Обрезано на {d} с затуханием.",
+  padded: "Дополнено тишиной до {d}.",
+  sizeDiff: "Размер {a} (у оригинала {b}). Не страшно, если у каждой дорожки свой .bin.",
+  eqApplied: "Громкость ×{g}.",
+  previewComp: "Так звучит после сжатия:",
+  doneAdpcm: "Готово: {s}, {desc}, {d}.",
+  spuBig: "Не помещается в звуковую память PSX (512 КБ). Уменьшите частоту или используйте XA.",
+  download: "Скачать", withHeader: "с заголовком", noHeader: "без заголовка",
+  error: "Ошибка: "
+}
+};
+
+const $ = s => document.querySelector(s);
+let lang = [localStorage.getItem("tmconv-lang"), ...(navigator.languages || [navigator.language])]
+  .map(l => (l || "").slice(0, 2).toLowerCase()).find(l => I18N[l]) || "en";
+const t = (k, v = {}) => String(I18N[lang][k] ?? I18N.es[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const state = { song: null, songName: "cancion", songFile: null, songErr: false, decoding: false, orig: null, songPeaks: null };
+
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.title = t("pageTitle");
+  document.querySelectorAll("[data-i]").forEach(e => e.innerHTML = t(e.dataset.i));
+  document.querySelectorAll("#langs button").forEach(b => b.classList.toggle("on", b.dataset.lang === lang));
+  document.querySelectorAll("a.dl").forEach(dlText);
+  ["#resCdda", "#resXa", "#resSpu"].forEach(id => { const r = $(id); if (r._msg) r.querySelector(".msg").innerHTML = r._msg(); });
+  renderSongLabel(); renderOrig(); drawTimeline();
+}
+$("#langs").addEventListener("click", e => {
+  const l = e.target.dataset && e.target.dataset.lang; if (!l) return;
+  lang = l; localStorage.setItem("tmconv-lang", l); applyLang();
+});
+
+/* =================== utilidades =================== */
+const tick = () => new Promise(r => setTimeout(r, 0));
+const num = (x, d) => x.toLocaleString(lang, {minimumFractionDigits: d, maximumFractionDigits: d});
+const fmtBytes = n => n >= 1048576 ? num(n/1048576, 1)+" MB" : n >= 1024 ? num(n/1024, 0)+" KB" : n+" B";
+const fmtTime = s => { s = Math.max(0, s); const m = Math.floor(s/60); return m+":"+String(Math.floor(s%60)).padStart(2,"0"); };
+const bcd = v => (((v/10)|0) << 4) | (v % 10);
+
+function clearRes(c){ c.querySelectorAll("a,audio").forEach(e => { const u = e.href || e.src; if (u && u.startsWith("blob:")) URL.revokeObjectURL(u); }); c.innerHTML = ""; c._msg = null; }
+// mensaje de resultado que se vuelve a generar al cambiar de idioma
+function setMsg(res, fn){ res.innerHTML = "<div class='msg'></div>"; res._msg = fn; res.firstChild.innerHTML = fn(); }
+const dlText = a => a.textContent = t("download") + " " + a.dataset.name + (a.dataset.extra ? " (" + t(a.dataset.extra) + ")" : "");
+function download(container, data, name, extra){
+  const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], {type:"application/octet-stream"}));
+  const a = document.createElement("a");
+  a.className = "dl"; a.href = url; a.download = name;
+  a.dataset.name = name; if (extra) a.dataset.extra = extra; dlText(a);
+  container.appendChild(a);
+}
+function wavHeader(dataBytes, rate, ch){
+  const h = new ArrayBuffer(44), v = new DataView(h);
+  const w = (o,s) => { for (let i=0;i<s.length;i++) v.setUint8(o+i, s.charCodeAt(i)); };
+  w(0,"RIFF"); v.setUint32(4,36+dataBytes,true); w(8,"WAVE"); w(12,"fmt ");
+  v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,ch,true); v.setUint32(24,rate,true);
+  v.setUint32(28,rate*ch*2,true); v.setUint16(32,ch*2,true); v.setUint16(34,16,true); w(36,"data"); v.setUint32(40,dataBytes,true);
+  return h;
+}
+function makeWav(chs, rate){
+  const n = chs[0].length, c = chs.length, d = new DataView(new ArrayBuffer(n*c*2));
+  let o = 0; for (let i=0;i<n;i++) for (let k=0;k<c;k++){ d.setInt16(o, chs[k][i], true); o += 2; }
+  return new Blob([wavHeader(n*c*2, rate, c), d.buffer], {type:"audio/wav"});
+}
+function addPlayer(container, blob, text){
+  if (text){ const p = document.createElement("p"); p.className = "muted"; p.style.marginTop = "12px"; p.dataset.i = text; p.textContent = t(text); container.appendChild(p); }
+  const au = document.createElement("audio"); au.controls = true; au.preload = "metadata"; au.src = URL.createObjectURL(blob);
+  container.appendChild(au);
+}
+const line = (cls, txt) => "<p class='"+cls+"'>"+txt+"</p>";
+
+/* =================== EDC (CRC de sectores de CD, para XA) =================== */
+const EDCT = new Uint32Array(256);
+for (let i=0;i<256;i++){ let e=i; for (let j=0;j<8;j++) e = (e>>>1) ^ ((e&1) ? 0xD8018001 : 0); EDCT[i] = e>>>0; }
+function writeEdc(b, o, len){
+  let e = 0; for (let i=0;i<len;i++) e = (e>>>8) ^ EDCT[(e ^ b[o+i]) & 255];
+  const p = o + len; b[p]=e&255; b[p+1]=(e>>>8)&255; b[p+2]=(e>>>16)&255; b[p+3]=(e>>>24)&255;
+}
+
+/* =================== codificador ADPCM (XA y SPU) =================== */
+const K0 = [0, 60, 115, 98, 122], K1 = [0, 0, -52, -55, -60];
+const tn = new Int8Array(28), td = new Int16Array(28);
+function encodeBlock(src, off, st, nf, nibOut, decOut){
+  let bestErr = Infinity, hdr = 0, b1 = 0, b2 = 0;
+  for (let f=0; f<nf; f++){
+    const k0 = K0[f], k1 = K1[f];
+    let p1 = st.s1, p2 = st.s2, peak = 0;
+    for (let i=0;i<28;i++){ const x = src[off+i], r = x - ((p1*k0 + p2*k1 + 32) >> 6), a = r<0 ? -r : r; if (a > peak) peak = a; p2 = p1; p1 = x; }
+    let sh = 12; while (sh > 0 && (7 << (12-sh)) < peak) sh--;
+    for (let c=0; c<2; c++){
+      const s = sh - c; if (s < 0) break;
+      const step = 1 << (12 - s);
+      let q1 = st.s1, q2 = st.s2, err = 0, i = 0;
+      for (; i<28; i++){
+        const x = src[off+i], pr = (q1*k0 + q2*k1 + 32) >> 6;
+        let n = Math.round((x - pr) / step); if (n > 7) n = 7; else if (n < -8) n = -8;
+        let d = n*step + pr; if (d > 32767) d = 32767; else if (d < -32768) d = -32768;
+        const e = x - d; err += e*e; if (err >= bestErr) break;
+        tn[i] = n; td[i] = d; q2 = q1; q1 = d;
+      }
+      if (i === 28 && err < bestErr){ bestErr = err; hdr = (f << 4) | s; b1 = q1; b2 = q2; nibOut.set(tn); if (decOut) decOut.set(td, off); }
+    }
+  }
+  st.s1 = b1; st.s2 = b2;
+  return hdr;
+}
+
+/* =================== audio de la canción =================== */
+async function render(rate){
+  const buf = state.song, len = Math.max(1, Math.ceil(buf.duration * rate));
+  const oc = new OfflineAudioContext(buf.numberOfChannels, len, rate);
+  const s = oc.createBufferSource(); s.buffer = buf; s.connect(oc.destination); s.start();
+  const r = await oc.startRendering();
+  const out = []; for (let c=0;c<r.numberOfChannels;c++) out.push(r.getChannelData(c));
+  return out;
+}
+function startSec(){ return state.song ? Math.min(Math.max(0, state.start || 0), Math.max(0, state.song.duration - 1)) : 0; }
+async function songPCM(rate, nch){
+  const s0 = Math.floor(startSec() * rate);
+  const src = (await render(rate)).map(c => c.subarray(s0));
+  const fi = Math.min(src[0].length, Math.floor(+$("#fadeIn").value * rate));
+  for (const c of src) for (let i=0;i<fi;i++) c[i] *= i / fi;
+  return mix(src, nch);
+}
+function mix(src, nch){
+  if (nch === 2) return [src[0], src[1] || src[0]];
+  if (src.length === 1) return [src[0]];
+  const m = new Float32Array(src[0].length);
+  for (let i=0;i<m.length;i++){ let s = 0; for (const c of src) s += c[i]; m[i] = s / src.length; }
+  return [m];
+}
+function userGain(chs, n){
+  if ($("#normalize").checked){
+    let peak = 0; for (const c of chs) for (let i=0;i<n;i++){ const a = Math.abs(c[i]); if (a > peak) peak = a; }
+    return peak > 0 ? 0.97 / peak : 1;
+  }
+  return (+$("#gain").value || 100) / 100;
+}
+// float → int16, con limitador suave opcional para no saturar al subir volumen
+function q(x, limit){
+  if (limit){ const a = Math.abs(x), th = 0.85; if (a > th) x = Math.sign(x) * (th + (1-th) * Math.tanh((a-th)/(1-th))); }
+  x = Math.round(x * 32767); return x > 32767 ? 32767 : x < -32768 ? -32768 : x;
+}
+function toI16(f, total, gain){ const o = new Int16Array(total), n = Math.min(f.length, total); for (let i=0;i<n;i++) o[i] = q(f[i]*gain, false); return o; }
+
+// Sonoridad media (RMS) ignorando silencios: bloques de 0,1 s por encima de −60 dB
+function loudness(frames, getMs){
+  const B = 4410; let sum = 0, cnt = 0;
+  for (let i=0; i+B<=frames; i+=B){ const ms = getMs(i, B); if (ms > 1e-6){ sum += ms; cnt++; } }
+  return cnt ? Math.sqrt(sum / cnt) : 0;
+}
+const loudF = ([L, R], n) => loudness(n, (o, B) => { let s = 0; for (let i=o;i<o+B;i++) s += L[i]*L[i] + R[i]*R[i]; return s / (2*B); });
+function loudBin(bytes){
+  const a = new Int16Array(bytes.buffer, bytes.byteOffset, bytes.length >> 1);
+  return loudness(a.length >> 1, (o, B) => { let s = 0; for (let i=o*2;i<(o+B)*2;i++){ const x = a[i] / 32768; s += x*x; } return s / (2*B); });
+}
+
+/* =================== CD-DA =================== */
+async function convertCdda(){
+  const res = $("#resCdda"); clearRes(res); res.innerHTML = line("muted", t("converting")); await tick();
+  const o = state.orig && state.orig.info.type === "cdda" ? state.orig : null;
+  const pre = $("#optPregap").checked ? 88200 : 0;        // 2 s a 44100 Hz
+  const [L, R] = await songPCM(44100, 2);
+  const len = L.length;
+  let songFrames, total, truncated = false, padded = false;
+  if (o && !$("#optNoTrim").checked){
+    total = Math.floor(o.bytes.length / 4);
+    songFrames = Math.max(0, total - pre);
+    if (len > songFrames){
+      truncated = true;
+      const f = Math.min(songFrames, Math.floor(+$("#fadeOut").value * 44100));
+      for (let i=0;i<f;i++){ const g = 1 - i/f, k = songFrames - f + i; L[k] *= g; if (R !== L) R[k] *= g; }
+    } else if (len < songFrames) padded = true;
+  } else {
+    songFrames = len;
+    total = Math.ceil((pre + len) / 588) * 588;              // múltiplo de sector (2352 bytes)
+  }
+  const used = Math.min(len, songFrames);
+  let gain, limit = false;
+  const eq = !!(o && $("#optEq").checked), fadeOut = +$("#fadeOut").value, start = startSec();
+  if (eq){
+    const ref = loudBin(o.bytes), cur = loudF([L, R], used);
+    gain = ref > 0 && cur > 0 ? ref / cur : 1; limit = true;
+  } else gain = userGain([L, R], used);
+
+  const out = new Uint8Array(total * 4), v = new DataView(out.buffer), le = !$("#cdBE").checked;
+  for (let i=0;i<used;i++){ const p = (pre + i) * 4; v.setInt16(p, q(L[i]*gain, limit), le); v.setInt16(p+2, q(R[i]*gain, limit), le); }
+
+  const name = o && $("#optName").checked ? o.name : state.songName + ".bin";
+  setMsg(res, () => {
+    const d = fmtTime(total/44100);
+    let h = line("ok", t("done", {s: fmtBytes(out.length), d}));
+    if (start > 0) h += line("muted", t("fromStart", {d: fmtTime(start)}));
+    if (truncated) h += line("muted", t(fadeOut ? "truncated" : "truncatedNoFade", {d}));
+    if (padded) h += line("muted", t("padded", {d}));
+    if (eq) h += line("muted", t("eqApplied", {g: num(gain, 2)}));
+    if (o && out.length !== o.bytes.length) h += line("warn", t("sizeDiff", {a: fmtBytes(out.length), b: fmtBytes(o.bytes.length)}));
+    return h;
+  });
+  download(res, out, name);
+  const wav = le ? new Blob([wavHeader(out.length, 44100, 2), out], {type:"audio/wav"}) : (() => {
+    const l = new Int16Array(total), r = new Int16Array(total);
+    for (let i=0;i<total;i++){ l[i] = v.getInt16(i*4, false); r[i] = v.getInt16(i*4+2, false); }
+    return makeWav([l, r], 44100);
+  })();
+  addPlayer(res, wav);
+  res.scrollIntoView({behavior: "smooth", block: "nearest"});
+}
+$("#again").addEventListener("click", () => {
+  $("#stage").scrollIntoView({behavior: "smooth", block: "start"});
+  $("#fileSong").focus({preventScroll: true});
+});
+
+/* =================== XA-ADPCM (opcional) =================== */
+async function encodeXA(chs, stereo, rate, fmt, file, chan, nsec, pg){
+  const spc = stereo ? 2016 : 4032, hdrOff = fmt === 2352 ? 16 : 0, dataOff = hdrOff + 8;
+  const out = new Uint8Array(nsec * fmt), dec = chs.map(() => new Int16Array(nsec * spc));
+  const st = [{s1:0,s2:0},{s1:0,s2:0}], nib = new Int8Array(28);
+  const coding = (stereo ? 1 : 0) | (rate === 18900 ? 4 : 0);
+  for (let s=0; s<nsec; s++){
+    const b = s * fmt;
+    if (fmt === 2352){
+      out[b] = 0; out.fill(0xFF, b+1, b+11); out[b+11] = 0;
+      const l = s + 150; out[b+12] = bcd(Math.floor(l/4500)); out[b+13] = bcd(Math.floor(l/75) % 60); out[b+14] = bcd(l % 75); out[b+15] = 2;
+    }
+    const sub = b + hdrOff, submode = 0x64 | (s === nsec-1 ? 0x81 : 0);
+    out[sub]=out[sub+4]=file; out[sub+1]=out[sub+5]=chan; out[sub+2]=out[sub+6]=submode; out[sub+3]=out[sub+7]=coding;
+    for (let g=0; g<18; g++){
+      const go = b + dataOff + g*128;
+      for (let u=0; u<8; u++){
+        const ch = stereo ? (u & 1) : 0;
+        const pos = stereo ? s*2016 + g*112 + (u>>1)*28 : s*4032 + g*224 + u*28;
+        out[go+4+u] = encodeBlock(chs[ch], pos, st[ch], 4, nib, dec[ch]);
+        const byteIdx = go + 16 + (u >> 1), shift = (u & 1) ? 4 : 0;
+        for (let j=0;j<28;j++) out[byteIdx + j*4] |= (nib[j] & 15) << shift;
+      }
+      for (let k=0;k<4;k++){ out[go+k] = out[go+4+k]; out[go+12+k] = out[go+8+k]; }
+    }
+    writeEdc(out, sub, 2332);
+    if ((s & 63) === 0){ pg.value = s/nsec; await tick(); }
+  }
+  return { bytes: out, dec };
+}
+async function convertXa(){
+  const res = $("#resXa"), pg = $("#pgXa"); clearRes(res); pg.style.display = "block"; pg.value = 0;
+  const stereo = $("#xaStereo").value === "1", rate = +$("#xaRate").value, fmt = +$("#xaFmt").value;
+  const file = +$("#xaFile").value & 255, chan = +$("#xaChan").value & 31, spc = stereo ? 2016 : 4032;
+  const f = await songPCM(rate, stereo ? 2 : 1), len = f[0].length;
+  const nsec = Math.ceil((len + rate) / spc);               // canción + 1 s de silencio
+  const g = userGain(f, len), chs = f.map(c => toI16(c, nsec * spc, g));
+  const enc = await encodeXA(chs, stereo, rate, fmt, file, chan, nsec, pg);
+  pg.style.display = "none";
+  setMsg(res, () => line("ok", t("doneAdpcm", {s: fmtBytes(enc.bytes.length), desc: t(stereo ? "stereoL" : "monoL") + ", " + rate + " Hz", d: fmtTime(nsec*spc/rate)})));
+  download(res, enc.bytes, state.songName + (fmt === 2352 ? ".bin" : ".xa"));
+  addPlayer(res, makeWav(enc.dec, rate), "previewComp");
+}
+
+/* =================== SPU-ADPCM / VAG (opcional) =================== */
+async function convertSpu(){
+  const res = $("#resSpu"), pg = $("#pgSpu"); clearRes(res); pg.style.display = "block"; pg.value = 0;
+  const rate = +$("#spuRate").value, loop = $("#spuLoop").checked;
+  const [m] = await songPCM(rate, 1), len = m.length;
+  const nblocks = Math.ceil((len + rate) / 28);             // canción + 1 s de silencio
+  const src = toI16(m, nblocks * 28, userGain([m], len));
+  const data = new Uint8Array(16 + nblocks*16), dec = new Int16Array(nblocks*28), nib = new Int8Array(28), st = {s1:0,s2:0};
+  for (let b=0; b<nblocks; b++){
+    const o = 16 + b*16;
+    data[o] = encodeBlock(src, b*28, st, 5, nib, dec);
+    let fl = 0;
+    if (loop){ if (b === 0) fl |= 0x06; if (b === nblocks-1) fl |= 0x03; }
+    else if (b === nblocks-1) fl = 0x01;
+    data[o+1] = fl;
+    for (let j=0;j<14;j++) data[o+2+j] = (nib[2*j] & 15) | ((nib[2*j+1] & 15) << 4);
+    if ((b & 4095) === 0){ pg.value = b/nblocks; await tick(); }
+  }
+  pg.style.display = "none";
+  const vag = new Uint8Array(48 + data.length), v = new DataView(vag.buffer);
+  vag.set([0x56,0x41,0x47,0x70]); v.setUint32(4, 0x20); v.setUint32(12, data.length); v.setUint32(16, rate);
+  const nm = state.songName.replace(/[^\x20-\x7e]/g,"").slice(0,16);
+  for (let i=0;i<nm.length;i++) vag[32+i] = nm.charCodeAt(i);
+  vag.set(data, 48);
+  setMsg(res, () => line("ok", t("doneAdpcm", {s: fmtBytes(data.length), desc: t("monoL")+", "+rate+" Hz", d: fmtTime(nblocks*28/rate)}))
+    + (data.length > 500000 ? line("warn", t("spuBig")) : ""));
+  download(res, vag, state.songName + ".vag", "withHeader");
+  download(res, data, state.songName + ".bin", "noHeader");
+  addPlayer(res, makeWav([dec], rate), "previewComp");
+}
+
+
+/* =================== análisis del .bin original =================== */
+function analyze(b){
+  const n = b.length;
+  const isSync = o => { if (b[o]!==0 || b[o+11]!==0) return false; for (let i=1;i<11;i++) if (b[o+i]!==0xFF) return false; return true; };
+  if (n >= 2352 && isSync(0)) return { type: "data" };
+  if (n < 2352 || n % 4) return { type: "unknown" };
+  const a = new Int16Array(b.buffer, b.byteOffset, Math.min(n, 352800) >> 1);
+  let pk = 0; for (let i=0;i<a.length;i++){ const x = Math.abs(a[i]); if (x > pk) pk = x; }
+  return { type: "cdda", unsure: n % 2352 !== 0, pregap: n >= 352800 && pk <= 32 };
+}
+
+/* =================== formas de onda =================== */
+const PPS = 20;   // picos por segundo
+function peaksFromBin(bytes){
+  const a = new Int16Array(bytes.buffer, bytes.byteOffset, bytes.length >> 1), frames = a.length >> 1;
+  const step = 44100 / PPS, n = Math.ceil(frames / step), p = new Float32Array(n), r = new Float32Array(n);
+  for (let k=0;k<n;k++){
+    let m = 0, sq = 0, c = 0; const e = Math.min(frames, Math.floor((k+1)*step));
+    for (let i=Math.floor(k*step); i<e; i+=5){ const x = a[2*i], y = a[2*i+1], ax = Math.abs(x), ay = Math.abs(y); if (ax > m) m = ax; if (ay > m) m = ay; sq += x*x + y*y; c += 2; }
+    p[k] = m / 32768; r[k] = c ? Math.sqrt(sq / c) / 32768 : 0;
+  }
+  return { p, r };
+}
+function peaksFromBuffer(buf){
+  const chs = []; for (let c=0;c<buf.numberOfChannels;c++) chs.push(buf.getChannelData(c));
+  const frames = buf.length, step = buf.sampleRate / PPS, n = Math.ceil(frames / step), p = new Float32Array(n), r = new Float32Array(n);
+  for (let k=0;k<n;k++){
+    let m = 0, sq = 0, c = 0; const e = Math.min(frames, Math.floor((k+1)*step));
+    for (const ch of chs) for (let i=Math.floor(k*step); i<e; i+=5){ const x = ch[i], ax = Math.abs(x); if (ax > m) m = ax; sq += x*x; c++; }
+    p[k] = Math.min(1, m); r[k] = c ? Math.min(1, Math.sqrt(sq / c)) : 0;
+  }
+  return { p, r };
+}
+
+let tlSpan = 1;
+function drawTimeline(){
+  const cv = $("#tl"), empty = $("#tlEmpty");
+  const o = state.orig && state.orig.info.type === "cdda" ? state.orig : null, s = state.song;
+  empty.textContent = t("tlEmpty"); empty.hidden = !!(o || s); cv.parentNode.classList.toggle("is-empty", !(o || s));
+  $("#tlHint").hidden = !s; cv.classList.toggle("grab", !!s);
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  if (!o && !s) return;
+
+  const pre = $("#optPregap").checked ? 2 : 0, start = startSec();
+  const oDur = o ? o.bytes.length / 176400 : 0, sDur = s ? s.duration : 0, sEff = sDur - start;
+  const trim = !!o && !$("#optNoTrim").checked;
+  const outDur = trim ? oDur : pre + sEff;
+  const span = tlSpan = Math.max(oDur, pre + sDur, 1) * 1.01;   // escala fija aunque cambie el inicio
+  const X = sec => sec / span * W;
+  const F = w => w + ' 12px "Golos Text", system-ui, sans-serif';
+
+  // pico en tono suave, volumen medio (RMS) en sólido. off = segundos de la fuente que se saltan
+  const wave = (pk, t0, t1, cy, hh, color, soft, gainAt, off = 0) => {
+    for (let x = Math.max(0, Math.floor(X(t0))); x < Math.min(W, X(t1)); x++){
+      const a = (x / W * span - t0 + off) * PPS, b = ((x+1) / W * span - t0 + off) * PPS;
+      let m = 0, r = 0;
+      for (let i = Math.max(0, Math.floor(a)); i < Math.min(pk.p.length, Math.ceil(b)); i++){ if (pk.p[i] > m) m = pk.p[i]; if (pk.r[i] > r) r = pk.r[i]; }
+      const g = gainAt ? gainAt(x / W * span) : 1;
+      const h1 = Math.max(1, m * g * hh), h2 = Math.max(1, Math.min(1, r * 1.4) * g * hh);
+      c.fillStyle = soft; c.fillRect(x, cy - h1, 1, h1 * 2);
+      c.fillStyle = color; c.fillRect(x, cy - h2, 1, h2 * 2);
+    }
+  };
+  const label = (txt, x, y, color) => { c.font = F(600); c.fillStyle = color; c.fillText(txt, x, y); };
+
+  const y1 = 14, c1 = 48, y2 = 96, c2 = 130, hh = 26;
+  if (o){
+    label(t("tlOrig") + "  " + fmtTime(oDur), 0, y1, "#cbbfda");
+    wave(o.peaks, 0, oDur, c1, hh, "#9689a3", "#3a3047");
+  }
+  if (s){
+    const cut = trim ? oDur : Infinity, songEnd = pre + sEff;
+    const fi = +$("#fadeIn").value, fo = songEnd > cut ? +$("#fadeOut").value : 0;
+    label(t("tlSong") + "  " + fmtTime(sDur) + (start > 0 ? " (" + t("tlFrom", {d: fmtTime(start)}) + ")" : "") + (o ? "  →  " + fmtTime(outDur) : ""), 0, y2, "#cbbfda");
+    if (pre){
+      c.fillStyle = "rgba(255,255,255,.07)"; c.fillRect(0, c2 - hh, X(pre), hh * 2);
+      c.font = F(500); c.fillStyle = "#9689a3"; if (X(pre) > 22) c.fillText("2 s", X(pre)/2 - 8, c2 + 4);
+    }
+    const gainAt = tt => {
+      let g = 1;
+      if (fi > 0 && tt < pre + fi) g *= Math.max(0, (tt - pre) / fi);
+      if (fo > 0 && tt > cut - fo) g *= Math.max(0, (cut - tt) / fo);
+      return g;
+    };
+    wave(s.peaksArr, pre, Math.min(songEnd, cut), c2, hh, "#be7aff", "#531b87", gainAt, start);
+    if (songEnd > cut) wave(s.peaksArr, cut, songEnd, c2, hh, "#3d2a55", "#241a33", null, start);
+    if (trim && songEnd < oDur){            // relleno con silencio
+      c.fillStyle = "#4e4260"; c.fillRect(X(songEnd), c2, X(oDur) - X(songEnd), 1);
+      c.font = F(500); c.fillStyle = "#9689a3";
+      const tw = c.measureText(t("tlSilence")).width;
+      if (X(oDur) - X(songEnd) > tw + 8) c.fillText(t("tlSilence"), (X(songEnd) + X(oDur) - tw) / 2, c2 - 6);
+    }
+    if (o && songEnd > cut){                // línea de corte
+      const x = Math.round(X(cut)) + .5;
+      c.strokeStyle = "#ffffff"; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(x, c1 - hh - 4); c.lineTo(x, c2 + hh + 4); c.stroke(); c.setLineDash([]);
+      c.font = F(600); c.fillStyle = "#fff"; const tw = c.measureText(t("tlCut")).width;
+      c.fillText(t("tlCut"), Math.min(W - tw, x + 5), y2);
+    }
+  }
+  // regla de tiempo
+  const yR = H - 4, stepS = [10, 15, 30, 60, 120, 300].find(v => X(v) >= 52) || 600;
+  c.font = F(400); c.fillStyle = "#6f6380";
+  for (let sec = 0; sec <= span; sec += stepS){
+    const x = Math.round(X(sec)) + .5;
+    c.fillRect(x - .5, yR - 18, 1, 4);
+    const txt = fmtTime(sec), tw = c.measureText(txt).width;
+    c.fillText(txt, Math.min(W - tw, Math.max(0, x - tw/2)), yR);
+  }
+}
+
+/* punto de inicio: arrastrando la onda o escribiendo m:ss */
+function setStart(sec){
+  state.start = sec; const v = startSec();
+  $("#startAt").value = fmtTime(v) + (v % 1 >= .05 ? (num(v % 1, 1)).slice(1) : "");
+  drawTimeline();
+}
+(() => {
+  const cv = $("#tl"); let drag = null;
+  cv.addEventListener("pointerdown", e => {
+    if (!state.song) return;
+    drag = { x: e.clientX, s0: startSec() }; cv.setPointerCapture(e.pointerId); cv.classList.add("grabbing");
+  });
+  cv.addEventListener("pointermove", e => {
+    if (!drag) return;
+    setStart(Math.round((drag.s0 - (e.clientX - drag.x) / cv.clientWidth * tlSpan) * 10) / 10);
+  });
+  const end = () => { drag = null; cv.classList.remove("grabbing"); };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  $("#startAt").addEventListener("change", e => {
+    const v = e.target.value.trim().replace(",", "."), m = v.match(/^(\d+):(\d+(?:\.\d+)?)$/);
+    const sec = m ? +m[1] * 60 + +m[2] : parseFloat(v);
+    setStart(isFinite(sec) ? sec : 0);
+  });
+  ["#fadeIn", "#fadeOut"].forEach(id => $(id).addEventListener("change", drawTimeline));
+})();
+window.addEventListener("resize", drawTimeline);
+document.fonts && document.fonts.ready.then(drawTimeline);
+
+/* =================== estado de los archivos =================== */
+function renderSongLabel(){
+  const l = $("#songLabel"), s = state.song;
+  if (state.decoding) l.innerHTML = "<span class='hint'>"+t("reading")+"</span>";
+  else if (s) l.innerHTML = "<b>"+esc(state.songFile)+"</b><span class='meta'>"+fmtTime(s.duration)+", "+t(s.numberOfChannels > 1 ? "stereoL" : "monoL")+"</span>";
+  else if (state.songErr) l.innerHTML = "<b>"+esc(state.songFile)+"</b><span class='meta err'>"+t("songErr")+"</span>";
+  else l.innerHTML = "<span class='hint'>"+t("dropSong")+"</span>";
+}
+function renderOrig(){
+  const o = state.orig, lab = $("#origLabel");
+  const isA = !!(o && o.info.type === "cdda");
+  ["#optName", "#optNoTrim", "#optEq"].forEach(id => { $(id).disabled = !isA; $(id).closest(".sw").classList.toggle("dis", !isA); });
+  syncEq();
+  if (!o){ lab.innerHTML = "<span class='hint'>"+t("dropOrig")+"</span>"; return; }
+  const i = o.info, d = fmtTime(o.bytes.length / 176400);
+  let meta, cls = "meta";
+  if (i.type === "cdda") meta = (i.unsure ? t("origUnsure", {d}) : t("origMeta", {d})) + (i.pregap ? t("origPregap") : "");
+  else { meta = t(i.type === "data" ? "origData" : "origUnknown"); cls += " err"; }
+  lab.innerHTML = "<b>"+esc(o.name)+"</b><span class='"+cls+"'>"+meta+"</span>";
+}
+function renderOrigPlayer(){
+  const c = $("#origPlayer"); clearRes(c);
+  const o = state.orig;
+  if ($("#optPlay").checked && o && o.info.type === "cdda"){
+    const n = o.bytes.length & ~3;
+    addPlayer(c, new Blob([wavHeader(n, 44100, 2), o.bytes.subarray(0, n)], {type:"audio/wav"}));
+  }
+}
+function syncEq(){ const on = $("#optEq").checked && !$("#optEq").disabled; $("#gain").disabled = $("#normalize").disabled = on; }
+
+/* =================== carga de archivos =================== */
+function setupDrop(dropId, inputId, handler){
+  const d = $(dropId), inp = $(inputId);
+  inp.addEventListener("change", () => inp.files[0] && handler(inp.files[0]));
+  d.addEventListener("dragover", e => { e.preventDefault(); d.classList.add("over"); });
+  d.addEventListener("dragleave", () => d.classList.remove("over"));
+  d.addEventListener("drop", e => { e.preventDefault(); d.classList.remove("over"); e.dataTransfer.files[0] && handler(e.dataTransfer.files[0]); });
+}
+const BTNS = ["#btnCdda", "#btnXa", "#btnSpu"];
+setupDrop("#dropSong", "#fileSong", async f => {
+  state.decoding = true; state.songErr = false; state.songFile = f.name; renderSongLabel();
+  try {
+    const ab = await f.arrayBuffer();
+    state.song = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(ab);
+    state.song.peaksArr = peaksFromBuffer(state.song);
+    state.start = 0; $("#startAt").value = "0:00";
+    state.songName = f.name.replace(/\.[^.]+$/, "").replace(/[\\/:*?"<>|]/g, "_") || "cancion";
+  } catch (e) { state.song = null; state.songErr = true; }
+  state.decoding = false; renderSongLabel(); drawTimeline();
+  BTNS.forEach(b => $(b).disabled = !state.song);
+});
+setupDrop("#dropOrig", "#fileOrig", async f => {
+  const bytes = new Uint8Array(await f.arrayBuffer());
+  state.orig = { name: f.name, bytes, info: analyze(bytes) };
+  if (state.orig.info.type === "cdda"){ state.orig.peaks = peaksFromBin(bytes); $("#optPregap").checked = state.orig.info.pregap; }
+  renderOrig(); renderOrigPlayer(); drawTimeline();
+});
+$("#optPlay").addEventListener("change", renderOrigPlayer);
+$("#optEq").addEventListener("change", syncEq);
+["#optPregap", "#optNoTrim"].forEach(id => $(id).addEventListener("change", drawTimeline));
+
+function wrap(btn, fn){
+  $(btn).addEventListener("click", async () => {
+    BTNS.forEach(b => $(b).disabled = true);
+    try { await fn(); } catch (e) { console.error(e); alert(t("error") + e.message); }
+    BTNS.forEach(b => $(b).disabled = !state.song);
+  });
+}
+wrap("#btnCdda", convertCdda);
+wrap("#btnXa", convertXa);
+wrap("#btnSpu", convertSpu);
+
+/* =================== móvil: barra fija con Convertir =================== */
+(function(){
+  const real = $("#btnCdda"), proxy = $("#btnCddaM"), bar = $("#mbar");
+  const sync = () => { proxy.disabled = real.disabled; };
+  new MutationObserver(sync).observe(real, {attributes: true, attributeFilter: ["disabled"]});
+  sync();
+  proxy.addEventListener("click", () => real.click());
+  // se esconde cuando el panel de conversión ya se ve, para no duplicar el botón
+  if ("IntersectionObserver" in window)
+    new IntersectionObserver(([e]) => bar.classList.toggle("off", e.isIntersecting)).observe($(".panel"));
+  else bar.classList.remove("off");
+})();
+
+/* =================== recordar ajustes =================== */
+// El punto de inicio (startAt) no se guarda: depende de cada canción.
+const SAVED = ["#optPlay", "#gain", "#normalize", "#optPregap", "#optName", "#optNoTrim", "#optEq", "#cdBE", "#fadeIn", "#fadeOut",
+               "#xaRate", "#xaStereo", "#xaFmt", "#xaFile", "#xaChan", "#spuRate", "#spuLoop"];
+const OPTS_KEY = "tmconv-opts";
+function saveOpts(){
+  const o = {};
+  SAVED.forEach(id => { const e = $(id); o[id] = e.type === "checkbox" ? e.checked : e.value; });
+  try { localStorage.setItem(OPTS_KEY, JSON.stringify(o)); } catch (e) {}
+}
+(function restoreOpts(){
+  let o; try { o = JSON.parse(localStorage.getItem(OPTS_KEY)); } catch (e) {}
+  if (!o) return;
+  SAVED.forEach(id => {
+    const e = $(id), v = o[id]; if (v === undefined) return;
+    if (e.type === "checkbox") e.checked = !!v;
+    else if (e.tagName === "SELECT"){ if ([...e.options].some(op => op.value === v)) e.value = v; }
+    else e.value = v;
+  });
+})();
+SAVED.forEach(id => { $(id).addEventListener("change", saveOpts); $(id).addEventListener("input", saveOpts); });
+
+applyLang();
+</script>
+</body>
+</html>
